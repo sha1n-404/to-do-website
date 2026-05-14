@@ -1,0 +1,258 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.app { max-width: 480px; margin: 0 auto; padding: 1.5rem 1rem; }
+.screen { display: none; }
+.screen.active { display: block; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.5rem; }
+.field { margin-bottom: 1rem; }
+.field label { display: block; font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px; }
+.field input { width: 100%; }
+.btn-primary { width: 100%; padding: 10px; background: var(--color-text-primary); color: var(--color-background-primary); border: none; border-radius: var(--border-radius-md); font-size: 15px; font-weight: 500; cursor: pointer; margin-top: 4px; }
+.btn-primary:hover { opacity: 0.85; }
+.switch-link { text-align: center; margin-top: 1rem; font-size: 13px; color: var(--color-text-secondary); }
+.switch-link span { color: var(--color-text-info); cursor: pointer; text-decoration: underline; }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.header h2 { font-size: 18px; font-weight: 500; }
+.logout-btn { font-size: 13px; color: var(--color-text-secondary); cursor: pointer; background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 5px 10px; }
+.logout-btn:hover { background: var(--color-background-secondary); }
+.add-row { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+.add-row input { flex: 1; }
+.add-btn { padding: 0 16px; background: var(--color-text-primary); color: var(--color-background-primary); border: none; border-radius: var(--border-radius-md); cursor: pointer; font-size: 20px; line-height: 1; }
+.add-btn:hover { opacity: 0.85; }
+.tasks { display: flex; flex-direction: column; gap: 8px; }
+.task-item { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.task-item.done .task-title { text-decoration: line-through; color: var(--color-text-tertiary); }
+.check-btn { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--color-border-secondary); background: transparent; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.task-item.done .check-btn { background: var(--color-background-success); border-color: var(--color-border-success); color: var(--color-text-success); }
+.task-title { flex: 1; font-size: 15px; color: var(--color-text-primary); }
+.del-btn { background: none; border: none; cursor: pointer; color: var(--color-text-tertiary); font-size: 16px; padding: 2px 4px; border-radius: 4px; }
+.del-btn:hover { color: var(--color-text-danger); background: var(--color-background-danger); }
+.empty { text-align: center; color: var(--color-text-tertiary); font-size: 14px; padding: 2rem 0; }
+.token-badge { display: inline-block; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 3px 8px; font-size: 11px; font-family: var(--font-mono); color: var(--color-text-secondary); margin-top: 0.75rem; word-break: break-all; }
+.stats { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+.stat { flex: 1; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; text-align: center; }
+.stat-num { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.stat-label { font-size: 11px; color: var(--color-text-tertiary); margin-top: 2px; }
+.api-hint { font-size: 12px; color: var(--color-text-tertiary); font-family: var(--font-mono); margin-top: 8px; }
+.error { color: var(--color-text-danger); font-size: 13px; margin-top: 6px; }
+</style>
+
+<h2 class="sr-only">To-Do менеджер — учебный фронтенд для подключения к FastAPI бэкенду</h2>
+
+<div class="app">
+  <div id="auth-screen" class="screen active">
+    <div class="card">
+      <div style="margin-bottom:1.5rem">
+        <p style="font-size:22px; font-weight:500; margin-bottom:4px" id="auth-title">Вход</p>
+        <p style="font-size:13px; color:var(--color-text-secondary)">To-Do Manager — учебный проект</p>
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="user@example.com" value="test@example.com">
+      </div>
+      <div class="field" id="name-field" style="display:none">
+        <label>Имя</label>
+        <input type="text" id="username" placeholder="Твоё имя">
+      </div>
+      <div class="field">
+        <label>Пароль</label>
+        <input type="password" id="password" placeholder="••••••••" value="secret123">
+      </div>
+      <p class="error" id="auth-error"></p>
+      <button class="btn-primary" id="auth-btn">Войти</button>
+      <div class="switch-link">
+        <span id="switch-link">Нет аккаунта? Зарегистрироваться</span>
+      </div>
+      <p class="api-hint" id="api-call-hint">POST /auth/login</p>
+    </div>
+  </div>
+
+  <div id="tasks-screen" class="screen">
+    <div class="header">
+      <div>
+        <h2>Мои задачи</h2>
+        <p style="font-size:12px; color:var(--color-text-tertiary)" id="user-label"></p>
+      </div>
+      <button class="logout-btn" id="logout-btn"><i class="ti ti-logout" aria-hidden="true"></i> Выйти</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">всего</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="stat-done">0</div>
+        <div class="stat-label">готово</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="stat-left">0</div>
+        <div class="stat-label">осталось</div>
+      </div>
+    </div>
+
+    <div class="add-row">
+      <input type="text" id="new-task" placeholder="Новая задача...">
+      <button class="add-btn" id="add-btn" aria-label="Добавить задачу">+</button>
+    </div>
+    <p class="api-hint" style="margin-bottom:1rem" id="tasks-hint">GET /tasks → кэш Redis или БД</p>
+
+    <div class="tasks" id="task-list"></div>
+    <p class="empty" id="empty-msg" style="display:none">Пока задач нет. Добавь первую!</p>
+
+    <div style="margin-top:1.5rem; padding-top:1rem; border-top:0.5px solid var(--color-border-tertiary)">
+      <p style="font-size:12px; color:var(--color-text-tertiary); margin-bottom:4px">JWT токен (из заголовка Authorization):</p>
+      <div class="token-badge" id="token-display"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = 'http://localhost:8000';
+let token = null;
+let tasks = [];
+let isRegister = false;
+
+const $ = id => document.getElementById(id);
+
+function showError(msg) { $('auth-error').textContent = msg; }
+function clearError() { $('auth-error').textContent = ''; }
+
+$('switch-link').onclick = () => {
+  isRegister = !isRegister;
+  $('auth-title').textContent = isRegister ? 'Регистрация' : 'Вход';
+  $('auth-btn').textContent = isRegister ? 'Зарегистрироваться' : 'Войти';
+  $('name-field').style.display = isRegister ? 'block' : 'none';
+  $('switch-link').textContent = isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
+  $('api-call-hint').textContent = isRegister ? 'POST /auth/register' : 'POST /auth/login';
+  clearError();
+};
+
+$('auth-btn').onclick = async () => {
+  const email = $('email').value.trim();
+  const password = $('password').value;
+  clearError();
+  if (!email || !password) { showError('Заполни email и пароль'); return; }
+  try {
+    const url = isRegister ? `${BASE}/auth/register` : `${BASE}/auth/login`;
+    const body = isRegister
+      ? { email, password, username: $('username').value.trim() }
+      : { email, password };
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) { showError(data.detail || 'Ошибка запроса'); return; }
+    token = data.access_token;
+    $('user-label').textContent = email;
+    $('token-display').textContent = token ? token.substring(0, 60) + '...' : '—';
+    $('auth-screen').classList.remove('active');
+    $('tasks-screen').classList.add('active');
+    loadTasks();
+  } catch(e) {
+    showError('Не могу подключиться к localhost:8000 — запусти бэкенд!');
+  }
+};
+
+async function loadTasks() {
+  try {
+    const res = await fetch(`${BASE}/tasks`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const data = await res.json();
+    tasks = Array.isArray(data) ? data : [];
+    $('tasks-hint').textContent = 'GET /tasks — ответ из Redis кэша или PostgreSQL';
+  } catch(e) {
+    tasks = [];
+  }
+  renderTasks();
+}
+
+function renderTasks() {
+  const list = $('task-list');
+  const empty = $('empty-msg');
+  list.innerHTML = '';
+  if (tasks.length === 0) { empty.style.display = 'block'; } else { empty.style.display = 'none'; }
+  const done = tasks.filter(t => t.done).length;
+  $('stat-total').textContent = tasks.length;
+  $('stat-done').textContent = done;
+  $('stat-left').textContent = tasks.length - done;
+  tasks.forEach(task => {
+    const item = document.createElement('div');
+    item.className = 'task-item' + (task.done ? ' done' : '');
+    item.innerHTML = `
+      <button class="check-btn" data-id="${task.id}" aria-label="${task.done ? 'Отметить невыполненным' : 'Отметить выполненным'}">
+        ${task.done ? '<i class="ti ti-check" aria-hidden="true"></i>' : ''}
+      </button>
+      <span class="task-title">${task.title}</span>
+      <button class="del-btn" data-id="${task.id}" aria-label="Удалить задачу"><i class="ti ti-trash" aria-hidden="true"></i></button>
+    `;
+    list.appendChild(item);
+  });
+}
+
+$('task-list').onclick = async e => {
+  const checkBtn = e.target.closest('.check-btn');
+  const delBtn = e.target.closest('.del-btn');
+  if (checkBtn) {
+    const id = checkBtn.dataset.id;
+    const task = tasks.find(t => String(t.id) === String(id));
+    if (!task) return;
+    try {
+      await fetch(`${BASE}/tasks/${id}`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...task, done: !task.done })
+      });
+      task.done = !task.done;
+      $('tasks-hint').textContent = `PUT /tasks/${id} — кэш инвалидирован`;
+    } catch(e) { task.done = !task.done; }
+    renderTasks();
+  }
+  if (delBtn) {
+    const id = delBtn.dataset.id;
+    try {
+      await fetch(`${BASE}/tasks/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      $('tasks-hint').textContent = `DELETE /tasks/${id} — кэш Redis очищен`;
+    } catch(e) {}
+    tasks = tasks.filter(t => String(t.id) !== String(id));
+    renderTasks();
+  }
+};
+
+$('add-btn').onclick = async () => {
+  const title = $('new-task').value.trim();
+  if (!title) return;
+  $('new-task').value = '';
+  try {
+    const res = await fetch(`${BASE}/tasks`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, done: false })
+    });
+    const task = await res.json();
+    tasks.push(task);
+    $('tasks-hint').textContent = 'POST /tasks — задача сохранена, кэш инвалидирован';
+  } catch(e) {
+    tasks.push({ id: Date.now(), title, done: false });
+    $('tasks-hint').textContent = 'POST /tasks (офлайн-режим — бэкенд недоступен)';
+  }
+  renderTasks();
+};
+
+$('new-task').onkeydown = e => { if (e.key === 'Enter') $('add-btn').click(); };
+
+$('logout-btn').onclick = () => {
+  token = null; tasks = [];
+  $('tasks-screen').classList.remove('active');
+  $('auth-screen').classList.add('active');
+  clearError();
+};
+</script>
