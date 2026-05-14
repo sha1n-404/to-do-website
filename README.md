@@ -1,3 +1,5 @@
+FRONTEND WRITE WITH AI
+
 # Todo List App
 
 Учебный проект — менеджер задач с авторизацией через JWT и кэшированием через Redis.
